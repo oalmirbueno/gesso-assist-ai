@@ -12,6 +12,7 @@ import { Route as rootRouteImport } from './routes/__root'
 import { Route as WhatsappRouteImport } from './routes/whatsapp'
 import { Route as UsuariosRouteImport } from './routes/usuarios'
 import { Route as ObjecoesRouteImport } from './routes/objecoes'
+import { Route as NumerosRouteImport } from './routes/numeros'
 import { Route as LoginRouteImport } from './routes/login'
 import { Route as InboxRouteImport } from './routes/inbox'
 import { Route as DevWebhookRouteImport } from './routes/dev-webhook'
@@ -37,6 +38,11 @@ const UsuariosRoute = UsuariosRouteImport.update({
 const ObjecoesRoute = ObjecoesRouteImport.update({
   id: '/objecoes',
   path: '/objecoes',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const NumerosRoute = NumerosRouteImport.update({
+  id: '/numeros',
+  path: '/numeros',
   getParentRoute: () => rootRouteImport,
 } as any)
 const LoginRoute = LoginRouteImport.update({
@@ -105,6 +111,7 @@ export interface FileRoutesByFullPath {
   '/dev-webhook': typeof DevWebhookRoute
   '/inbox': typeof InboxRoute
   '/login': typeof LoginRoute
+  '/numeros': typeof NumerosRoute
   '/objecoes': typeof ObjecoesRoute
   '/usuarios': typeof UsuariosRoute
   '/whatsapp': typeof WhatsappRoute
@@ -121,6 +128,7 @@ export interface FileRoutesByTo {
   '/dev-webhook': typeof DevWebhookRoute
   '/inbox': typeof InboxRoute
   '/login': typeof LoginRoute
+  '/numeros': typeof NumerosRoute
   '/objecoes': typeof ObjecoesRoute
   '/usuarios': typeof UsuariosRoute
   '/whatsapp': typeof WhatsappRoute
@@ -138,6 +146,7 @@ export interface FileRoutesById {
   '/dev-webhook': typeof DevWebhookRoute
   '/inbox': typeof InboxRoute
   '/login': typeof LoginRoute
+  '/numeros': typeof NumerosRoute
   '/objecoes': typeof ObjecoesRoute
   '/usuarios': typeof UsuariosRoute
   '/whatsapp': typeof WhatsappRoute
@@ -156,6 +165,7 @@ export interface FileRouteTypes {
     | '/dev-webhook'
     | '/inbox'
     | '/login'
+    | '/numeros'
     | '/objecoes'
     | '/usuarios'
     | '/whatsapp'
@@ -172,6 +182,7 @@ export interface FileRouteTypes {
     | '/dev-webhook'
     | '/inbox'
     | '/login'
+    | '/numeros'
     | '/objecoes'
     | '/usuarios'
     | '/whatsapp'
@@ -188,6 +199,7 @@ export interface FileRouteTypes {
     | '/dev-webhook'
     | '/inbox'
     | '/login'
+    | '/numeros'
     | '/objecoes'
     | '/usuarios'
     | '/whatsapp'
@@ -205,6 +217,7 @@ export interface RootRouteChildren {
   DevWebhookRoute: typeof DevWebhookRoute
   InboxRoute: typeof InboxRoute
   LoginRoute: typeof LoginRoute
+  NumerosRoute: typeof NumerosRoute
   ObjecoesRoute: typeof ObjecoesRoute
   UsuariosRoute: typeof UsuariosRoute
   WhatsappRoute: typeof WhatsappRoute
@@ -234,6 +247,13 @@ declare module '@tanstack/react-router' {
       path: '/objecoes'
       fullPath: '/objecoes'
       preLoaderRoute: typeof ObjecoesRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/numeros': {
+      id: '/numeros'
+      path: '/numeros'
+      fullPath: '/numeros'
+      preLoaderRoute: typeof NumerosRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/login': {
@@ -325,6 +345,7 @@ const rootRouteChildren: RootRouteChildren = {
   DevWebhookRoute: DevWebhookRoute,
   InboxRoute: InboxRoute,
   LoginRoute: LoginRoute,
+  NumerosRoute: NumerosRoute,
   ObjecoesRoute: ObjecoesRoute,
   UsuariosRoute: UsuariosRoute,
   WhatsappRoute: WhatsappRoute,
@@ -335,3 +356,13 @@ const rootRouteChildren: RootRouteChildren = {
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
   ._addFileTypes<FileRouteTypes>()
+
+import type { getRouter } from './router.tsx'
+import type { startInstance } from './start.ts'
+declare module '@tanstack/react-start' {
+  interface Register {
+    ssr: true
+    router: Awaited<ReturnType<typeof getRouter>>
+    config: Awaited<ReturnType<typeof startInstance.getOptions>>
+  }
+}
