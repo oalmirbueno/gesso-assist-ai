@@ -14,7 +14,7 @@ import {
 /**
  * Números de WhatsApp por vendedor (Evolution API).
  *
- * Roda só no servidor. Lê EVOLUTION_API_URL e EVOLUTION_API_KEY de
+ * Roda só no servidor. Sem EVOLUTION_API_KEY, usa a ponte do n8n (N8N_PANEL_SECRET). Lê EVOLUTION_API_URL e EVOLUTION_API_KEY de
  * process.env. Toda instância nova recebe o MESMO webhook da instância de
  * referência (a que já atende a GS), então tudo cai na mesma automação do
  * n8n e na mesma base, sem copiar workflow.
@@ -64,21 +64,58 @@ type Row = {
 
 const DEFAULT_EVENTS = ["MESSAGES_UPSERT", "CONNECTION_UPDATE"];
 
+const DEFAULT_N8N_WEBHOOK_BASE = "https://n8n.srv942445.hstgr.cloud/webhook";
+
 function evoConfig() {
   const url = (process.env.EVOLUTION_API_URL ?? "").replace(/\/+$/, "");
   const key = process.env.EVOLUTION_API_KEY ?? "";
+  // Sem a chave no painel, fala com a Evolution pela ponte do n8n da GS,
+  // que guarda a chave e só aceita rotas de gestão de instância.
+  const bridgeSecret = process.env.N8N_PANEL_SECRET ?? "";
+  const bridgeUrl =
+    process.env.N8N_HUMAN_OUTBOUND_URL ??
+    `${process.env.N8N_WEBHOOK_BASE ?? DEFAULT_N8N_WEBHOOK_BASE}/gs-gesso-human-outbound`;
+  const direct = Boolean(url && key);
   return {
     url,
     key,
-    ready: Boolean(url && key),
+    direct,
+    bridgeSecret,
+    bridgeUrl,
+    ready: direct || Boolean(bridgeSecret),
     reference: process.env.EVOLUTION_REFERENCE_INSTANCE ?? "gs-gesso",
     webhookOverride: process.env.EVOLUTION_WEBHOOK_URL ?? "",
   };
 }
 
+async function evoViaN8n(path: string, init: { method?: string; body?: unknown }) {
+  const cfg = evoConfig();
+  try {
+    const res = await fetch(cfg.bridgeUrl, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "x-n8n-secret": cfg.bridgeSecret },
+      body: JSON.stringify({
+        action: "evolution_bridge",
+        method: init.method ?? "GET",
+        path,
+        body: init.body,
+      }),
+      signal: AbortSignal.timeout(25000),
+    });
+    const data: any = await res.json().catch(() => null);
+    if (!data || typeof data !== "object") {
+      return { ok: false, status: res.status, body: { error: "bridge_invalid_response" } };
+    }
+    return { ok: Boolean(data.ok), status: Number(data.status ?? 0), body: data.body ?? null };
+  } catch (e: any) {
+    return { ok: false, status: 0, body: { error: e?.message ?? "bridge network error" } };
+  }
+}
+
 async function evo(path: string, init: { method?: string; body?: unknown } = {}) {
   const cfg = evoConfig();
   if (!cfg.ready) return { ok: false, status: 0, body: { error: "evolution_not_configured" } };
+  if (!cfg.direct) return evoViaN8n(path, init);
   try {
     const res = await fetch(`${cfg.url}${path}`, {
       method: init.method ?? "GET",
