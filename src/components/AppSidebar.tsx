@@ -13,6 +13,7 @@ import {
   LogOut,
   PanelLeftClose,
   PanelLeftOpen,
+  Smartphone,
 } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuthSession } from "@/hooks/useAuthSession";
@@ -38,6 +39,7 @@ const groups: { label: string; items: { to: string; label: string; icon: typeof 
   {
     label: "Administração",
     items: [
+      { to: "/numeros", label: "Números e vendedores", icon: Smartphone },
       { to: "/usuarios", label: "Usuários", icon: UserCog },
       { to: "/configuracoes", label: "Configurações", icon: Settings },
       { to: "/dev-webhook", label: "Dev Webhook", icon: Webhook },

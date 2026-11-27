@@ -476,10 +476,24 @@ export async function handleN8nInboundPayloadAdmin(
   const isInbound = payload.message.direction === "inbound";
 
   if (!conversation) {
+    // Conversa nova herda o vendedor dono do número (gs_whatsapp_instances).
+    // Se a tabela ainda não existir ou o número não tiver vendedor, segue como antes.
+    let instanceSeller: { id: string; key: string } | null = null;
+    {
+      const { data: inst } = await (supabaseAdmin as any)
+        .from("gs_whatsapp_instances")
+        .select("seller:gs_sellers(id, key)")
+        .eq("instance_name", providerInstance)
+        .maybeSingle();
+      instanceSeller = (inst as any)?.seller ?? null;
+    }
     const { data, error } = await supabaseAdmin
       .from("gs_whatsapp_conversations")
       .insert({
         contact_id: contact.id,
+        ...(instanceSeller
+          ? { current_seller_id: instanceSeller.id, current_seller_key: instanceSeller.key }
+          : {}),
         provider,
         provider_instance: providerInstance,
         remote_jid: remoteJid,
